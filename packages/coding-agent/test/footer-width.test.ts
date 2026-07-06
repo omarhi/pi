@@ -1,8 +1,13 @@
+import { sep } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AgentSession } from "../src/core/agent-session.ts";
 import type { ReadonlyFooterDataProvider } from "../src/core/footer-data-provider.ts";
-import { FooterComponent, formatCwdForFooter } from "../src/modes/interactive/components/footer.ts";
+import {
+	FooterComponent,
+	formatCwdForFooter,
+	formatLocationForFooter,
+} from "../src/modes/interactive/components/footer.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../src/utils/ansi.ts";
 
@@ -81,7 +86,19 @@ describe("formatCwdForFooter", () => {
 
 	it("abbreviates the home directory and descendants", () => {
 		expect(formatCwdForFooter("/home/user", "/home/user")).toBe("~");
-		expect(formatCwdForFooter("/home/user/project", "/home/user")).toBe("~/project");
+		expect(formatCwdForFooter("/home/user/project", "/home/user")).toBe(`~${sep}project`);
+	});
+});
+
+describe("formatLocationForFooter", () => {
+	it("prefixes the formatted cwd with the host name", () => {
+		expect(formatLocationForFooter("/home/user/project", "/home/user", "workstation")).toBe(
+			`workstation: ~${sep}project`,
+		);
+	});
+
+	it("falls back to the formatted cwd when the host name is empty", () => {
+		expect(formatLocationForFooter("/home/user/project", "/home/user", "  ")).toBe(`~${sep}project`);
 	});
 });
 

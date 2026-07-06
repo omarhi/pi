@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { type Component, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { AgentSession } from "../../../core/agent-session.ts";
@@ -40,6 +41,12 @@ export function formatCwdForFooter(cwd: string, home: string | undefined): strin
 
 	if (!isInsideHome) return cwd;
 	return relativeToHome === "" ? "~" : `~${sep}${relativeToHome}`;
+}
+
+export function formatLocationForFooter(cwd: string, home: string | undefined, hostName = hostname()): string {
+	const formattedCwd = formatCwdForFooter(cwd, home);
+	const trimmedHostName = hostName.trim();
+	return trimmedHostName ? `${trimmedHostName}: ${formattedCwd}` : formattedCwd;
 }
 
 /**
@@ -113,8 +120,11 @@ export class FooterComponent implements Component {
 		const contextPercentValue = contextUsage?.percent ?? 0;
 		const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : "?";
 
-		// Replace home directory with ~
-		let pwd = formatCwdForFooter(this.session.sessionManager.getCwd(), process.env.HOME || process.env.USERPROFILE);
+		// Replace home directory with ~ and prefix with the host name
+		let pwd = formatLocationForFooter(
+			this.session.sessionManager.getCwd(),
+			process.env.HOME || process.env.USERPROFILE,
+		);
 
 		// Add git branch if available
 		const branch = this.footerData.getGitBranch();
